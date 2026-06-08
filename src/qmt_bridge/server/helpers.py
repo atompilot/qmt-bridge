@@ -78,6 +78,25 @@ def ok_response(data, **extra):
     return {"code": 0, "message": "ok", "data": data, **extra}
 
 
+def dataframe_to_records(data: pd.DataFrame) -> list[dict]:
+    """将单个 DataFrame 转换为 JSON 友好的记录列表。
+
+    DataFrame 的索引会通过 ``reset_index()`` 保留为普通字段，记录中的
+    numpy 标量、NaN 和 Inf 会递归转换为可安全 JSON 序列化的 Python 类型。
+
+    Args:
+        data: 需要转换的单个 pandas DataFrame。
+
+    Returns:
+        ``list[dict]`` 格式的记录列表。输入不是 DataFrame 或为空时返回空列表。
+    """
+    if not isinstance(data, pd.DataFrame) or data.empty:
+        return []
+
+    records = data.reset_index().to_dict(orient="records")
+    return [_numpy_to_python(record) for record in records]
+
+
 def _market_data_to_records(
     raw: dict, stock_list: list[str], field_list: list[str]
 ) -> dict[str, list[dict]]:
@@ -150,13 +169,7 @@ def _dataframe_dict_to_records(data: dict) -> dict[str, list[dict]]:
     """
     result: dict[str, list[dict]] = {}
     for stock, df in data.items():
-        if isinstance(df, pd.DataFrame) and not df.empty:
-            # reset_index() 将时间戳索引变为普通列，to_dict("records") 转为字典列表
-            records = df.reset_index().to_dict(orient="records")
-            # 对每条记录递归清洗 numpy 类型
-            result[stock] = [_numpy_to_python(r) for r in records]
-        else:
-            result[stock] = []
+        result[stock] = dataframe_to_records(df)
     return result
 
 
@@ -189,11 +202,6 @@ def _financial_data_to_records(data: dict) -> dict:
         stock_data: dict = {}
         if isinstance(tables, dict):
             for table_name, df in tables.items():
-                if isinstance(df, pd.DataFrame) and not df.empty:
-                    records = df.reset_index().to_dict(orient="records")
-                    # 对每条记录递归清洗 numpy 类型
-                    stock_data[table_name] = [_numpy_to_python(r) for r in records]
-                else:
-                    stock_data[table_name] = []
+                stock_data[table_name] = dataframe_to_records(df)
         result[stock] = stock_data
     return result

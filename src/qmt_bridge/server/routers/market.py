@@ -16,7 +16,11 @@
 from fastapi import APIRouter, Query
 from xtquant import xtdata
 
-from ..helpers import _dataframe_dict_to_records, _numpy_to_python
+from ..helpers import (
+    _dataframe_dict_to_records,
+    _numpy_to_python,
+    dataframe_to_records,
+)
 
 router = APIRouter(prefix="/api/market", tags=["market"])
 
@@ -171,7 +175,7 @@ def get_divid_factors(
     底层调用: xtdata.get_divid_factors(stock, start_time=..., end_time=...)
     """
     raw = xtdata.get_divid_factors(stock, start_time=start_time, end_time=end_time)
-    return {"stock": stock, "data": _numpy_to_python(raw)}
+    return {"stock": stock, "data": dataframe_to_records(raw)}
 
 
 # ---------------------------------------------------------------------------
