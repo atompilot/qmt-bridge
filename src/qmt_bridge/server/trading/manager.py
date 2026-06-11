@@ -11,9 +11,26 @@
 所有方法签名严格对齐 xtquant.xttrader 的真实 API。
 """
 
+import json
 import logging
+from typing import Any
 
 logger = logging.getLogger("qmt_bridge.trading")
+
+
+def _normalize_user_param(user_param: dict[str, Any] | str | None) -> dict[str, Any]:
+    """Normalize export/query user params to xtquant's expected dict shape."""
+    if user_param is None or user_param == "":
+        return {}
+    if isinstance(user_param, dict):
+        return user_param
+    if isinstance(user_param, str):
+        try:
+            parsed = json.loads(user_param)
+        except json.JSONDecodeError:
+            return {}
+        return parsed if isinstance(parsed, dict) else {}
+    return {}
 
 
 class XtTraderManager:
@@ -440,20 +457,32 @@ class XtTraderManager:
 
     def export_data(self, result_path: str, data_type: str,
                     start_time: str = "", end_time: str = "",
-                    user_param: str = "", account_id: str = ""):
+                    user_param: dict[str, Any] | str | None = None,
+                    account_id: str = ""):
         """导出交易数据 → _trader.export_data()"""
         account = self._resolve_account(account_id)
         return self._trader.export_data(
-            account, result_path, data_type, start_time, end_time, user_param,
+            account,
+            result_path,
+            data_type,
+            start_time,
+            end_time,
+            _normalize_user_param(user_param),
         )
 
     def query_data(self, result_path: str, data_type: str,
                    start_time: str = "", end_time: str = "",
-                   user_param: str = "", account_id: str = ""):
+                   user_param: dict[str, Any] | str | None = None,
+                   account_id: str = ""):
         """查询导出数据 → _trader.query_data()"""
         account = self._resolve_account(account_id)
         return self._trader.query_data(
-            account, result_path, data_type, start_time, end_time, user_param,
+            account,
+            result_path,
+            data_type,
+            start_time,
+            end_time,
+            _normalize_user_param(user_param),
         )
 
     def sync_transaction_from_external(self, operation: str, data_type: str,

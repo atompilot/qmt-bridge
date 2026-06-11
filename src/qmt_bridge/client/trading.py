@@ -380,7 +380,7 @@ class TradingMixin:
         data_type: str = "",
         start_time: str = "",
         end_time: str = "",
-        user_param: str = "",
+        user_param: dict[str, object] | str | None = None,
         account_id: str = "",
     ) -> dict:
         """导出交易数据到文件。
@@ -401,7 +401,7 @@ class TradingMixin:
             "data_type": data_type,
             "start_time": start_time,
             "end_time": end_time,
-            "user_param": user_param,
+            "user_param": {} if user_param is None else user_param,
             "account_id": account_id,
         })
 
@@ -411,7 +411,7 @@ class TradingMixin:
         data_type: str = "",
         start_time: str = "",
         end_time: str = "",
-        user_param: str = "",
+        user_param: dict[str, object] | str | None = None,
         account_id: str = "",
     ) -> dict:
         """查询已导出的交易数据。
@@ -432,7 +432,7 @@ class TradingMixin:
             "data_type": data_type,
             "start_time": start_time,
             "end_time": end_time,
-            "user_param": user_param,
+            "user_param": {} if user_param is None else user_param,
             "account_id": account_id,
         })
 

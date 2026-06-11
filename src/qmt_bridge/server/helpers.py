@@ -33,6 +33,21 @@ def _numpy_to_python(obj):
     Returns:
         转换后的 Python 原生类型数据结构。
     """
+    if isinstance(obj, pd.DataFrame):
+        if obj.empty:
+            return []
+        df = obj
+        if not isinstance(df.index, pd.RangeIndex) or df.index.name is not None:
+            df = df.reset_index()
+        return [_numpy_to_python(r) for r in df.to_dict(orient="records")]
+    if isinstance(obj, pd.Series):
+        return _numpy_to_python(obj.to_dict())
+    if obj is pd.NA or obj is pd.NaT:
+        return None
+    if isinstance(obj, pd.Timestamp):
+        return None if pd.isna(obj) else obj.isoformat()
+    if isinstance(obj, pd.Timedelta):
+        return None if pd.isna(obj) else str(obj)
     if isinstance(obj, dict):
         return {k: _numpy_to_python(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
