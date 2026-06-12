@@ -6,6 +6,8 @@
 所有模型字段严格对齐 xtquant 原始 API 参数命名。
 """
 
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -371,7 +373,7 @@ class ExportDataRequest(BaseModel):
     data_type: str
     start_time: str = ""
     end_time: str = ""
-    user_param: str = ""
+    user_param: dict[str, Any] | str | None = Field(default_factory=dict)
 
 
 class QueryDataRequest(BaseModel):
@@ -381,7 +383,7 @@ class QueryDataRequest(BaseModel):
     data_type: str
     start_time: str = ""
     end_time: str = ""
-    user_param: str = ""
+    user_param: dict[str, Any] | str | None = Field(default_factory=dict)
 
 
 class SyncTransactionRequest(BaseModel):
