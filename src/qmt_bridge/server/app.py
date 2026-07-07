@@ -12,13 +12,16 @@
 不再随 API 服务启动，避免 xtdata C 扩展并发调用崩溃。
 """
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from .config import Settings, get_settings
+from .security import optional_api_key
 from .xtdata_lock import XtdataSerializerMiddleware
+from .._version import __version__
 
 # 全局日志记录器，用于记录服务端运行状态
 logger = logging.getLogger("qmt_bridge")
@@ -61,7 +64,7 @@ async def _lifespan(app: FastAPI):
                 account_id=settings.trading_account_id,
             )
             # 连接到 miniQMT 客户端（底层调用 xttrader.connect()）
-            manager.connect()
+            manager.connect(event_loop=asyncio.get_running_loop())
             # 将管理器存储到 app.state，供各路由通过依赖注入获取
             app.state.trader_manager = manager
             logger.info("Trading module initialized")
@@ -135,7 +138,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="QMT Bridge",
         description="miniQMT market data & trading API bridge",
-        version="2.0.0",
+        version=__version__,
         lifespan=_lifespan,
     )
 
@@ -168,33 +171,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         utility,
     )
 
-    app.include_router(market.router)
-    app.include_router(tick.router)
-    app.include_router(sector.router)
-    app.include_router(calendar.router)
-    app.include_router(financial.router)
-    app.include_router(instrument.router)
-    app.include_router(option.router)
-    app.include_router(etf.router)
-    app.include_router(cb.router)
-    app.include_router(bond.router)
-    app.include_router(futures.router)
-    app.include_router(meta.router)
-    app.include_router(download.router)
-    app.include_router(formula.router)
-    app.include_router(hk.router)
-    app.include_router(tabular.router)
-    app.include_router(utility.router)
-    app.include_router(legacy.router)
+    data_dependencies = [Depends(optional_api_key)]
+
+    app.include_router(market.router, dependencies=data_dependencies)
+    app.include_router(tick.router, dependencies=data_dependencies)
+    app.include_router(sector.router, dependencies=data_dependencies)
+    app.include_router(calendar.router, dependencies=data_dependencies)
+    app.include_router(financial.router, dependencies=data_dependencies)
+    app.include_router(instrument.router, dependencies=data_dependencies)
+    app.include_router(option.router, dependencies=data_dependencies)
+    app.include_router(etf.router, dependencies=data_dependencies)
+    app.include_router(cb.router, dependencies=data_dependencies)
+    app.include_router(bond.router, dependencies=data_dependencies)
+    app.include_router(futures.router, dependencies=data_dependencies)
+    app.include_router(meta.router, dependencies=data_dependencies)
+    app.include_router(download.router, dependencies=data_dependencies)
+    app.include_router(formula.router, dependencies=data_dependencies)
+    app.include_router(hk.router, dependencies=data_dependencies)
+    app.include_router(tabular.router, dependencies=data_dependencies)
+    app.include_router(utility.router, dependencies=data_dependencies)
+    app.include_router(legacy.router, dependencies=data_dependencies)
 
     # ------------------------------------------------------------------
     # 注册 WebSocket 端点（实时数据推送）
     # WebSocket 不加串行化依赖，避免长连接永久持锁
     # ------------------------------------------------------------------
-    from .ws import download_progress, formula as formula_ws, realtime, whole_quote
+    from .ws import download_progress, formula as formula_ws, l2_thousand, realtime, whole_quote
 
     app.include_router(realtime.router)
     app.include_router(whole_quote.router)
+    app.include_router(l2_thousand.router)
     app.include_router(download_progress.router)
     app.include_router(formula_ws.router)
 
