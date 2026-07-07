@@ -8,7 +8,8 @@
 3. 服务端通过 xtdata.subscribe_quote 订阅行情
 4. xtdata 在后台线程中推送行情数据，通过 asyncio.run_coroutine_threadsafe
    桥接到 WebSocket 发送给客户端
-5. 客户端断开连接时自动取消订阅
+5. 客户端可在连接内继续发送 subscribe/unsubscribe/set 消息更新订阅
+6. 客户端断开连接时自动取消订阅
 
 实时 K 线构建（REST 拉历史 + WS 推增量）：
     period 不仅支持 "tick"，也支持 "1m"/"5m"/"1d" 等 K 线周期。
@@ -45,52 +46,86 @@ async def ws_realtime(ws: WebSocket):
         客户端发送订阅请求 JSON::
 
             {"stocks": ["000001.SZ", "600000.SH"], "period": "tick"}
+            {"action": "subscribe", "stocks": ["300750.SZ"]}
+            {"action": "unsubscribe", "stocks": ["600000.SH"]}
+            {"action": "set", "stocks": ["000001.SZ"], "period": "1m"}
 
         服务端持续推送行情数据 JSON，直到客户端断开连接。
     """
     await ws.accept()
-    seq_ids: list[int] = []  # 记录所有订阅的序列号，用于断开时取消订阅
+    seq_by_stock: dict[str, int] = {}  # stock_code -> 订阅序列号
+    current_period = "tick"
     loop = asyncio.get_event_loop()
 
+    async def _send(data):
+        """异步发送数据到 WebSocket 客户端（忽略发送失败）。"""
+        try:
+            await ws.send_json(data)
+        except Exception:
+            pass
+
+    def on_data(data):
+        """xtdata 行情回调 — 在 xtdata 后台线程中被调用。
+
+        将 numpy/pandas 数据转换为原生 Python 类型后，
+        通过 run_coroutine_threadsafe 投递到 asyncio 事件循环发送。
+        """
+        clean = _numpy_to_python(data)
+        asyncio.run_coroutine_threadsafe(_send(clean), loop)
+
+    def _unsubscribe(stock: str):
+        seq = seq_by_stock.pop(stock, None)
+        if seq is not None:
+            xtdata.unsubscribe_quote(seq)
+
+    def _subscribe(stock: str):
+        if not stock or stock in seq_by_stock:
+            return
+        seq_by_stock[stock] = xtdata.subscribe_quote(
+            stock_code=stock,
+            period=current_period,
+            callback=on_data,
+        )
+
+    def _set_subscription(stocks: list[str]):
+        target = {stock for stock in stocks if stock}
+        for stock in list(set(seq_by_stock) - target):
+            _unsubscribe(stock)
+        for stock in sorted(target - set(seq_by_stock)):
+            _subscribe(stock)
+
     try:
-        # 等待客户端发送订阅请求
-        msg = await ws.receive_text()
-        payload = json.loads(msg)
-        stocks: list[str] = payload.get("stocks", [])
-        period: str = payload.get("period", "tick")
-
-        async def _send(data):
-            """异步发送数据到 WebSocket 客户端（忽略发送失败）。"""
-            try:
-                await ws.send_json(data)
-            except Exception:
-                pass
-
-        def on_data(data):
-            """xtdata 行情回调 — 在 xtdata 后台线程中被调用。
-
-            将 numpy/pandas 数据转换为原生 Python 类型后，
-            通过 run_coroutine_threadsafe 投递到 asyncio 事件循环发送。
-            """
-            clean = _numpy_to_python(data)
-            asyncio.run_coroutine_threadsafe(_send(clean), loop)
-
-        # 逐只股票订阅行情
-        for stock in stocks:
-            seq = xtdata.subscribe_quote(
-                stock_code=stock,
-                period=period,
-                callback=on_data,
-            )
-            seq_ids.append(seq)
-
-        # 保持连接存活，等待客户端断开
         while True:
-            await ws.receive_text()
+            msg = await ws.receive_text()
+            payload = json.loads(msg)
+            action = payload.get("action", "set")
+            stocks: list[str] = payload.get("stocks", [])
+            period: str = payload.get("period", current_period)
+
+            if action not in {"set", "subscribe", "unsubscribe"}:
+                await ws.send_json({
+                    "type": "error",
+                    "error": f"unsupported action: {action}",
+                })
+                continue
+
+            if period != current_period:
+                for stock in list(seq_by_stock):
+                    _unsubscribe(stock)
+                current_period = period
+
+            if action == "set":
+                _set_subscription(stocks)
+            elif action == "subscribe":
+                for stock in stocks:
+                    _subscribe(stock)
+            elif action == "unsubscribe":
+                for stock in stocks:
+                    _unsubscribe(stock)
 
     except WebSocketDisconnect:
         pass
     finally:
         # 清理：取消所有行情订阅
-        for seq in seq_ids:
-            xtdata.unsubscribe_quote(seq)
+        for stock in list(seq_by_stock):
+            _unsubscribe(stock)
