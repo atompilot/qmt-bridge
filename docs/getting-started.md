@@ -64,18 +64,16 @@ qmt-server --trading --api-key your-secret-key \
     --account-id 12345678
 ```
 
-也可以使用脚本：
+Windows 端也可以使用脚本：
 
 ```bash
 # 前台运行（Ctrl+C 停止）
-bash scripts/start.sh
+scripts\start.bat
 
 # 后台运行
-bash scripts/start-nohup.sh
-bash scripts/stop.sh
+scripts\start-nohup.bat
 
-# Windows
-scripts\start.bat
+# 停止服务
 scripts\stop.bat
 ```
 

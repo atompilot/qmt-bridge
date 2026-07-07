@@ -17,9 +17,9 @@ def _load_config() -> dict:
 
 
 def _save_config(host: str, port: int, api_key: str) -> None:
-    """将连接配置保存到本地文件。"""
+    """将非敏感连接配置保存到本地文件。"""
     _CONFIG_PATH.write_text(
-        json.dumps({"host": host, "port": port, "api_key": api_key}, ensure_ascii=False),
+        json.dumps({"host": host, "port": port}, ensure_ascii=False),
         encoding="utf-8",
     )
 

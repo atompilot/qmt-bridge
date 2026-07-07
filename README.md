@@ -22,7 +22,7 @@ QMT Bridge 解决这个问题：Windows 电脑作为数据中转站，运行 QMT
 ## Features
 
 - **100+ REST API 端点** — 历史 K 线、实时行情、L2 逐笔、板块管理、财务数据、指数权重、期权链、可转债、ETF、港股通、期货主力合约等
-- **5 个 WebSocket 端点** — 实时行情推送、全市场行情、L2 千档、下载进度、交易回报
+- **6 个 WebSocket 端点** — 实时行情推送、全市场行情、L2 千档、下载进度、公式指标、交易回报
 - **程序化交易** (可选) — 下单、撤单、批量委托、融资融券、银证转账、智能交易
 - **零依赖客户端** — Python 客户端基于 stdlib，无需安装 xtquant 即可在任意平台使用
 - **API Key 认证** — 可选的 API Key 保护，交易端点强制认证
@@ -90,18 +90,16 @@ qmt-server --port 8080 --log-level debug
 qmt-server --trading --api-key your-secret-key --mini-qmt-path "C:\国金QMT交易端\userdata_mini" --account-id 12345678
 ```
 
-也可以使用脚本：
+Windows 端也可以使用脚本：
 
 ```bash
 # 前台运行（Ctrl+C 停止）
-bash scripts/start.sh
+scripts\start.bat
 
 # 后台运行
-bash scripts/start-nohup.sh
-bash scripts/stop.sh
+scripts\start-nohup.bat
 
-# Windows
-scripts\start.bat
+# 停止服务
 scripts\stop.bat
 ```
 
@@ -326,6 +324,7 @@ curl http://<Windows局域网IP>:8000/api/meta/health
 | `/ws/whole_quote` | 全市场行情订阅 |
 | `/ws/l2_thousand` | L2 千档行情推送 |
 | `/ws/download_progress` | 下载进度推送 |
+| `/ws/formula` | 公式/指标实时推送 |
 | `/ws/trade` | 交易回报推送 (需要 API Key) |
 
 WebSocket 连接后发送 JSON 订阅请求：
@@ -539,9 +538,9 @@ qmt-bridge/
 ├── pyproject.toml                  # 项目元数据与依赖
 ├── .env.example                    # 配置模板
 ├── scripts/                        # 启动 / 停止脚本
-│   ├── start.sh / start.bat        # 前台启动
-│   ├── start-nohup.sh              # 后台启动
-│   └── stop.sh / stop.bat          # 停止服务
+│   ├── start.bat                   # Windows 前台启动
+│   ├── start-nohup.bat             # Windows 后台启动
+│   └── stop.bat                    # Windows 停止服务
 ├── src/qmt_bridge/
 │   ├── _version.py                 # 版本号
 │   ├── server/                     # FastAPI 服务端

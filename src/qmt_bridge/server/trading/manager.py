@@ -33,7 +33,7 @@ class XtTraderManager:
         self._trader = None      # XtQuantTrader 实例，连接后赋值
         self._account = None     # 默认 StockAccount 实例
 
-    def connect(self):
+    def connect(self, event_loop=None):
         """初始化并连接 XtQuantTrader 实例。"""
         from xtquant.xttrader import XtQuantTrader
         from xtquant.xttype import StockAccount
@@ -46,6 +46,8 @@ class XtTraderManager:
         self._trader = XtQuantTrader(path, session_id)
         self._account = StockAccount(self.account_id)
         self._callback = BridgeTraderCallback()
+        if event_loop is not None:
+            self._callback.set_event_loop(event_loop)
 
         self._trader.register_callback(self._callback)
         self._trader.start()
