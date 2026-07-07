@@ -16,6 +16,13 @@ import logging
 logger = logging.getLogger("qmt_bridge.trading")
 
 
+def _normalize_user_param(user_param):
+    """xtquant export/query data expects a mapping for user_param."""
+    if user_param is None or user_param == "":
+        return {}
+    return user_param
+
+
 class XtTraderManager:
     """XtQuantTrader 实例管理器。
 
@@ -440,20 +447,22 @@ class XtTraderManager:
 
     def export_data(self, result_path: str, data_type: str,
                     start_time: str = "", end_time: str = "",
-                    user_param: str = "", account_id: str = ""):
+                    user_param: dict | None = None, account_id: str = ""):
         """导出交易数据 → _trader.export_data()"""
         account = self._resolve_account(account_id)
         return self._trader.export_data(
-            account, result_path, data_type, start_time, end_time, user_param,
+            account, result_path, data_type, start_time, end_time,
+            _normalize_user_param(user_param),
         )
 
     def query_data(self, result_path: str, data_type: str,
                    start_time: str = "", end_time: str = "",
-                   user_param: str = "", account_id: str = ""):
+                   user_param: dict | None = None, account_id: str = ""):
         """查询导出数据 → _trader.query_data()"""
         account = self._resolve_account(account_id)
         return self._trader.query_data(
-            account, result_path, data_type, start_time, end_time, user_param,
+            account, result_path, data_type, start_time, end_time,
+            _normalize_user_param(user_param),
         )
 
     def sync_transaction_from_external(self, operation: str, data_type: str,

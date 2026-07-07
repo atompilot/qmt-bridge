@@ -371,7 +371,7 @@ class ExportDataRequest(BaseModel):
     data_type: str
     start_time: str = ""
     end_time: str = ""
-    user_param: str = ""
+    user_param: dict = Field(default_factory=dict)
 
 
 class QueryDataRequest(BaseModel):
@@ -381,7 +381,7 @@ class QueryDataRequest(BaseModel):
     data_type: str
     start_time: str = ""
     end_time: str = ""
-    user_param: str = ""
+    user_param: dict = Field(default_factory=dict)
 
 
 class SyncTransactionRequest(BaseModel):
