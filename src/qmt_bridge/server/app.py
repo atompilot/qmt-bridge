@@ -12,6 +12,7 @@
 不再随 API 服务启动，避免 xtdata C 扩展并发调用崩溃。
 """
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -62,6 +63,8 @@ async def _lifespan(app: FastAPI):
             )
             # 连接到 miniQMT 客户端（底层调用 xttrader.connect()）
             manager.connect()
+            if hasattr(manager, "_callback"):
+                manager._callback.set_event_loop(asyncio.get_running_loop())
             # 将管理器存储到 app.state，供各路由通过依赖注入获取
             app.state.trader_manager = manager
             logger.info("Trading module initialized")
