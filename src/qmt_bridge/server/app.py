@@ -11,7 +11,7 @@
 注：定时下载调度器已拆分为独立进程 ``qmt-scheduler``，
 不再随 API 服务启动，避免 xtdata C 扩展并发调用崩溃。
 """
-
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -62,6 +62,12 @@ async def _lifespan(app: FastAPI):
             )
             # 连接到 miniQMT 客户端（底层调用 xttrader.connect()）
             manager.connect()
+            # 将当前 asyncio 事件循环注入到交易回调桥接器。
+            # BridgeTraderCallback 的 on_stock_order/on_stock_trade 等回调
+            # 运行在 xttrader 后台线程中，需要通过 run_coroutine_threadsafe
+            # 将事件投递回主事件循环才能广播到 WebSocket 客户端。
+            # 若不注入，_callback._loop 保持 None，_dispatch() 会静默丢弃所有事件。
+            manager._callback.set_event_loop(asyncio.get_event_loop())
             # 将管理器存储到 app.state，供各路由通过依赖注入获取
             app.state.trader_manager = manager
             logger.info("Trading module initialized")
