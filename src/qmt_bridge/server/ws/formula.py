@@ -67,7 +67,8 @@ async def ws_formula(ws: WebSocket):
     loop = asyncio.get_running_loop()
 
     try:
-        from xtquant import xtdata
+        from ..xtdata_source import get_xtdata
+        xtdata = get_xtdata()
 
         while True:
             raw = await ws.receive_text()
@@ -101,16 +102,19 @@ async def ws_formula(ws: WebSocket):
                             "stock_code": stock,
                             "data": _safe_serialize(data),
                         }
-                        asyncio.run_coroutine_threadsafe(
-                            ws.send_json(payload), loop
-                        )
+                        asyncio.run_coroutine_threadsafe(ws.send_json(payload), loop)
                     except Exception:
                         pass
 
                 # 向 xtdata 注册公式订阅
                 seq_id = xtdata.subscribe_formula(
-                    formula_name, stock_code, period, count,
-                    dividend_type, _callback, **params,
+                    formula_name,
+                    stock_code,
+                    period,
+                    count,
+                    dividend_type,
+                    _callback,
+                    **params,
                 )
                 subscriptions[seq_id] = True
                 await ws.send_json({"action": "subscribed", "seq_id": seq_id})
@@ -134,7 +138,9 @@ async def ws_formula(ws: WebSocket):
         logger.exception("formula WS error")
     finally:
         # 清理：取消所有未取消的公式订阅
-        from xtquant import xtdata as _xtd
+        from ..xtdata_source import get_xtdata as _get_xtdata
+        _xtd = _get_xtdata()
+
         for seq_id in subscriptions:
             try:
                 _xtd.unsubscribe_formula(seq_id)
@@ -152,6 +158,7 @@ def _safe_serialize(data):
         转换为原生 Python 类型的数据。
     """
     import numpy as np
+
     if isinstance(data, dict):
         return {k: _safe_serialize(v) for k, v in data.items()}
     if isinstance(data, (list, tuple)):

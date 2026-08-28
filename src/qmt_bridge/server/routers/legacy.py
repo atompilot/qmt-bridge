@@ -11,7 +11,7 @@
 """
 
 from fastapi import APIRouter, Query
-from xtquant import xtdata
+from ..xtdata_source import xtdata
 
 from ..downloader import download_single_kline
 from ..helpers import _market_data_to_records, _numpy_to_python
@@ -57,7 +57,12 @@ def get_history(
         count=count,
     )
     records = _market_data_to_records(raw, [stock], field_list)
-    return {"stock": stock, "period": period, "count": count, "data": records.get(stock, [])}
+    return {
+        "stock": stock,
+        "period": period,
+        "count": count,
+        "data": records.get(stock, []),
+    }
 
 
 @router.get("/api/batch_history")
