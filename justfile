@@ -79,11 +79,31 @@ download-5m *ARGS:
 download-5m-recent *ARGS:
     python scripts/download_all.py --periods 5m --skip-financial --since 2025 {{ARGS}}
 
+# 为模拟交易账户下载静态价格（支持 --strategy 或 --stock-codes）
+download-paper-prices *ARGS:
+    python scripts/download_paper_prices.py {{ARGS}}
+
+# 诊断模拟交易账户在仪表盘中的可见性
+diagnose-paper-accounts *ARGS:
+    python scripts/diagnose_paper_accounts.py {{ARGS}}
+
+# 更新模拟交易共享价格缓存（盘中最新价）
+update-paper-price-cache *ARGS:
+    python scripts/update_paper_price_cache.py {{ARGS}}
+
+# 更新模拟交易当日收盘价缓存
+update-paper-close-price *ARGS:
+    python scripts/update_paper_price_cache.py --close {{ARGS}}
+
 # ─────────────────────────── 仪表盘 ─────────────────────────
 
 # 启动可视化仪表盘（http://localhost:8501）
 dashboard:
     streamlit run dashboard/app.py
+
+# 启动模拟交易结果仪表盘（http://localhost:8501）
+paper-dashboard:
+    streamlit run dashboard/paper-trading/trading_summary.py
 
 # ─────────────────────────── 文档 ───────────────────────────
 

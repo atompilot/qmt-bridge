@@ -34,6 +34,9 @@ nav:
   - 快速开始: getting-started.md
   - 配置参考: configuration.md
   - REST API 速查: rest-api.md
+  - 模拟交易:
+      - 使用指南: paper-trading-guide.md
+      - 架构详解: paper-trading.md
   - WebSocket: websocket.md
   - Python 客户端 API:
       - 总览: api/index.md
