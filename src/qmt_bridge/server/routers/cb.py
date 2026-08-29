@@ -7,7 +7,7 @@
 """
 
 from fastapi import APIRouter, Query
-from xtquant import xtdata
+from ..xtdata_source import xtdata
 
 from ..helpers import _numpy_to_python
 
@@ -45,5 +45,3 @@ def get_cb_info(
     """
     raw = xtdata.get_cb_info(stock)
     return {"stock": stock, "data": _numpy_to_python(raw)}
-
-

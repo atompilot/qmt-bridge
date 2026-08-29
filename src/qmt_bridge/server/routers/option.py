@@ -9,7 +9,7 @@
 """
 
 from fastapi import APIRouter, Query
-from xtquant import xtdata
+from ..xtdata_source import xtdata
 
 from ..helpers import _numpy_to_python
 
@@ -80,7 +80,9 @@ def get_option_list(
 
     底层调用: xtdata.get_option_list(undl_code, dedate, opttype=..., isavailavle=...)
     """
-    raw = xtdata.get_option_list(undl_code, dedate, opttype=opttype, isavailavle=isavailable)
+    raw = xtdata.get_option_list(
+        undl_code, dedate, opttype=opttype, isavailavle=isavailable
+    )
     return {"data": _numpy_to_python(raw)}
 
 
